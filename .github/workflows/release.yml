@@ -151,3 +151,32 @@ jobs:
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-winget:
+    name: Publish to WinGet
+    needs: create-release
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check WINGET_TOKEN
+        id: winget_secret
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        shell: pwsh
+        run: |
+          $configured = -not [string]::IsNullOrWhiteSpace($env:WINGET_TOKEN)
+          "configured=$($configured.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if (-not $configured) {
+            Write-Host "WINGET_TOKEN secret is not configured; skipping WinGet submission."
+          }
+
+      - name: Publish to WinGet
+        if: steps.winget_secret.outputs.configured == 'true'
+        continue-on-error: true
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: LeoAndJellyfish.StepUp
+          installers-regex: 'StepUp_v.*_windows_installer\.exe$'
+          release-tag: ${{ github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}

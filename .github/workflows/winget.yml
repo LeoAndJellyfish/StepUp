@@ -1,0 +1,71 @@
+name: WinGet
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional release version or tag (e.g. 1.5.0 or v1.5.0). Leave empty for the latest release.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-winget:
+    name: Publish to WinGet
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: windows-latest
+    steps:
+      - name: Check WINGET_TOKEN
+        id: winget_secret
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        shell: pwsh
+        run: |
+          $configured = -not [string]::IsNullOrWhiteSpace($env:WINGET_TOKEN)
+          "configured=$($configured.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if (-not $configured) {
+            Write-Host "WINGET_TOKEN secret is not configured; skipping WinGet submission."
+          }
+
+      - name: Resolve release tag and version
+        if: steps.winget_secret.outputs.configured == 'true'
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+        shell: pwsh
+        run: |
+          $tag = $env:EVENT_TAG
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $inputVer = $env:INPUT_VERSION
+            if ([string]::IsNullOrWhiteSpace($inputVer)) {
+              $tag = (gh release view --repo $env:REPO --json tagName -q .tagName).Trim()
+              if ([string]::IsNullOrWhiteSpace($tag)) {
+                throw "Failed to determine latest release tag for $env:REPO."
+              }
+            } else {
+              $inputVer = $inputVer.Trim()
+              $tag = if ($inputVer.StartsWith('v')) { $inputVer } else { "v$inputVer" }
+            }
+          }
+          $version = $tag -replace '^v', ''
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Resolved release tag='$tag', version='$version'."
+
+      - name: Publish to WinGet
+        if: steps.winget_secret.outputs.configured == 'true'
+        continue-on-error: true
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: LeoAndJellyfish.StepUp
+          version: ${{ steps.target.outputs.version }}
+          installers-regex: 'StepUp_v.*_windows_installer\.exe$'
+          release-tag: ${{ steps.target.outputs.tag }}
+          token: ${{ secrets.WINGET_TOKEN }}
