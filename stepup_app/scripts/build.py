@@ -45,13 +45,14 @@ def run_command(cmd, cwd=None, env=None):
 
 
 def get_mirror_env():
-    """获取包含镜像设置的环境变量"""
+    """获取包含镜像和可选环境变量代理的构建环境"""
     env = os.environ.copy()
-
-    # Flutter 国内镜像
-    env["FLUTTER_STORAGE_BASE_URL"] = "https://storage.flutter-io.cn"
-    env["PUB_HOSTED_URL"] = "https://pub.flutter-io.cn"
-
+    env.setdefault("FLUTTER_STORAGE_BASE_URL", "https://storage.flutter-io.cn")
+    env.setdefault("PUB_HOSTED_URL", "https://pub.flutter-io.cn")
+    proxy_url = env.get("STEPUP_PROXY_URL") or env.get("HTTPS_PROXY") or env.get("HTTP_PROXY")
+    if proxy_url:
+        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            env.setdefault(key, proxy_url)
     return env
 
 

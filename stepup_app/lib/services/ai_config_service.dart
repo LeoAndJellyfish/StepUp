@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// AI 配置服务
@@ -6,6 +7,7 @@ class AIConfigService {
   static const String _baseUrlKey = 'deepseek_base_url';
   static const String _enabledKey = 'ai_classification_enabled';
   static const String _defaultBaseUrl = 'https://api.deepseek.com';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static final AIConfigService _instance = AIConfigService._internal();
   factory AIConfigService() => _instance;
@@ -26,22 +28,41 @@ class AIConfigService {
     }
   }
 
-  /// 获取 API Key
+  /// 获取 API Key（优先从系统级安全存储读取，并对旧版明文配置执行一次性迁移）
   Future<String?> getApiKey() async {
     try {
+      final secureKey = await _secureStorage.read(key: _apiKeyKey);
+      if (secureKey != null && secureKey.isNotEmpty) {
+        return secureKey;
+      }
+    } catch (_) {}
+
+    try {
       await init();
-      return _prefs?.getString(_apiKeyKey);
+      final legacyKey = _prefs?.getString(_apiKeyKey);
+      if (legacyKey != null && legacyKey.isNotEmpty) {
+        await _secureStorage.write(key: _apiKeyKey, value: legacyKey);
+        await _prefs?.remove(_apiKeyKey);
+        return legacyKey;
+      }
+      return null;
     } catch (e) {
       return null;
     }
   }
 
-  /// 设置 API Key
+  /// 设置 API Key（写入系统级安全存储并清理旧版 SharedPreferences 条目）
   Future<bool> setApiKey(String apiKey) async {
     try {
       await init();
-      if (_prefs == null) return false;
-      return await _prefs!.setString(_apiKeyKey, apiKey);
+      if (apiKey.isEmpty) {
+        await _secureStorage.delete(key: _apiKeyKey);
+        await _prefs?.remove(_apiKeyKey);
+        return true;
+      }
+      await _secureStorage.write(key: _apiKeyKey, value: apiKey);
+      await _prefs?.remove(_apiKeyKey);
+      return true;
     } catch (e) {
       return false;
     }
@@ -51,8 +72,9 @@ class AIConfigService {
   Future<bool> clearApiKey() async {
     try {
       await init();
-      if (_prefs == null) return false;
-      return await _prefs!.remove(_apiKeyKey);
+      await _secureStorage.delete(key: _apiKeyKey);
+      await _prefs?.remove(_apiKeyKey);
+      return true;
     } catch (e) {
       return false;
     }
