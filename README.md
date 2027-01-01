@@ -1,7 +1,7 @@
 # StepUp 综合测评系统
 
 ![Platform](https://img.shields.io/badge/platform-Flutter-blue)
-[![Version](https://img.shields.io/badge/version-1.5.0-green)](https://github.com/LeoAndJellyfish/StepUp/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.5.1-green)](https://github.com/LeoAndJellyfish/StepUp/releases/latest)
 [![License](https://img.shields.io/badge/license-Custom%20License-red)](https://github.com/LeoAndJellyfish/StepUp/blob/main/LICENCE)
 [![Build Status](https://github.com/LeoAndJellyfish/StepUp/actions/workflows/release.yml/badge.svg)](https://github.com/LeoAndJellyfish/StepUp/actions/workflows/release.yml)
 
@@ -55,6 +55,8 @@ StepUp是一款专为中央财经大学（CUFE）学生设计的综合测评管�
 ## 📞 联系我们
 
 如有问题或建议，请通过GitHub Issues联系我们。
+
+数据处理与本地存储说明见 [隐私政策（Privacy Policy）](PRIVACY.md)。
 
 ---
 

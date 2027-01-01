@@ -2,7 +2,7 @@
 ; 生成命令: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" setup.iss
 
 #define MyAppName "StepUp"
-#define MyAppVersion "1.4.2"
+#define MyAppVersion "1.5.1"
 #define MyAppPublisher "StepUp"
 #define MyAppExeName "stepup_app.exe"
 #define MyAppAssocName MyAppName + " File"
@@ -16,7 +16,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 
@@ -31,7 +31,6 @@ SolidCompression=yes
 WizardStyle=modern
 
 ; 权限设置
-PrivilegesRequiredOverridesAllowed=dialog
 PrivilegesRequired=lowest
 
 ; 版本信息
@@ -61,11 +60,11 @@ Source: "..\build\windows\x64\runner\Release\*.dll"; DestDir: "{app}"; Flags: ig
 Source: "..\build\windows\x64\runner\Release\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\data"

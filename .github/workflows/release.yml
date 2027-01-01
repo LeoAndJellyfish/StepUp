@@ -41,6 +41,38 @@ jobs:
         working-directory: stepup_app
         run: flutter build windows --release
 
+      - name: Bundle MSVC Runtime DLLs
+        shell: pwsh
+        run: |
+          $releaseDir = (Resolve-Path "stepup_app/build/windows/x64/runner/Release").Path
+          $requiredDlls = @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll")
+          $optionalDlls = @("msvcp140_1.dll", "msvcp140_2.dll")
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $crtDir = $null
+          if (Test-Path -LiteralPath $vswhere) {
+            $vsPath = (& $vswhere -latest -products * -property installationPath | Select-Object -First 1)
+            if ($vsPath) {
+              $crtDir = Get-ChildItem -Path (Join-Path $vsPath.Trim() "VC\Redist\MSVC") -Directory -Recurse -Filter "Microsoft.VC14*.CRT" -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '[\\/]x64[\\/]' -and $_.Name -notmatch 'Debug' } |
+                Sort-Object FullName -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+            }
+          }
+          foreach ($dll in ($requiredDlls + $optionalDlls)) {
+            $src = $null
+            if ($crtDir -and (Test-Path -LiteralPath (Join-Path $crtDir $dll))) {
+              $src = Join-Path $crtDir $dll
+            } elseif (Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\$dll")) {
+              $src = Join-Path $env:SystemRoot "System32\$dll"
+            }
+            if ($src) {
+              Copy-Item -LiteralPath $src -Destination (Join-Path $releaseDir $dll) -Force
+              Write-Host "Bundled $dll from $src"
+            } elseif ($requiredDlls -contains $dll) {
+              throw "Required MSVC runtime DLL not found: $dll"
+            }
+          }
+
       - name: Package Windows
         working-directory: stepup_app
         run: python scripts/package.py ${{ github.ref_name }} --platforms=windows,installer
